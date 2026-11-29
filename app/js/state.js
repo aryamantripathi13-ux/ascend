@@ -25,7 +25,8 @@ export function defaults(today) {
     onboarded: false,
     journeyStart: today,
     lastSaved: null,
-    profile: { name: 'Addy', sex: 'male', age: 18, height: 180, weight: 83, goal: 'lean', activity: 1.6, ppk: 2, fpk: 0.9, kcalOverride: null },
+    profile: { name: 'Addy', sex: 'male', age: 18, height: 180, weight: 83, goal: 'lean', activity: 1.6, ppk: 2, fpk: 0.9, kcalOverride: null,
+      supplements: ['creatine', 'multivitamin', 'fishoil', 'd3'] },
     cfa: newCfa(today),
     fitness: newFitness(today),
     diet: {

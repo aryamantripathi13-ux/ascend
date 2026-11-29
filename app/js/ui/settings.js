@@ -3,7 +3,7 @@ import { html, fmtDate, num, isDate } from '../util.js';
 import * as diet from '../diet.js';
 import * as cfa from '../cfa.js';
 import * as store from '../state.js';
-import { BANNED, FOODS } from '../content.js';
+import { BANNED, FOODS, SUPPLEMENTS } from '../content.js';
 import { panel, field, skyline, installSteps } from './shared.js';
 
 const DAIRY = { curd: 'Curd / yogurt', paneer: 'Paneer', whey: 'Whey protein', cheese: 'Cheese' };
@@ -56,7 +56,7 @@ export function view(ctx) {
   const goal = diet.GOALS[p.goal];
   return html`
     <h1>Settings</h1>
-    ${d.noteSeen ? '' : panel('One note on food', html`<p>You eat no vegetables, so fruit is your fibre and micronutrient source. Consider asking a doctor whether you should take a multivitamin.</p><button class="ghost" data-act="noteseen">Got it</button>`, 'banner')}
+    ${d.noteSeen ? '' : panel('One note on food', html`<p>You eat no vegetables, so fruit is your fibre and micronutrient source. ${p.supplements.includes('multivitamin') ? 'Your multivitamin helps cover the gaps.' : 'Consider asking a doctor whether you should take a multivitamin.'}</p><button class="ghost" data-act="noteseen">Got it</button>`, 'banner')}
     ${section('profile', 'Profile and targets', html`
       <form data-form="profile">
         ${field('Name', 'name', p.name, { type: 'text', required: true })}
@@ -64,7 +64,10 @@ export function view(ctx) {
           ${field('Weight (kg)', 'weight', p.weight)}${field('Height (cm)', 'height', p.height)}${field('Age', 'age', p.age)}
           <label class="field"><span>Goal</span><select id="f-goal" name="goal">${Object.entries(diet.GOALS).map(([k, [label, n]]) => html`<option value="${k}" ${k === p.goal ? html`selected` : ''}>${label} (${n >= 0 ? '+' : ''}${n})</option>`)}</select></label>
           ${field('Activity factor', 'activity', p.activity)}${field('Protein g/kg', 'ppk', p.ppk)}${field('Fat g/kg', 'fpk', p.fpk)}${field('Calorie override (blank = formula)', 'kcalOverride', p.kcalOverride)}
-        </div><button class="btn">Save profile</button>
+        </div>
+        <h3>Supplements I take</h3>
+        <div class="grid">${Object.entries(SUPPLEMENTS).map(([k, label]) => html`<label class="check"><input type="checkbox" id="supp-${k}" name="supp" value="${k}" ${p.supplements.includes(k) ? html`checked` : ''}><span>${label}</span></label>`)}</div>
+        <button class="btn">Save profile</button>
       </form>
       <div class="calc">
         <p>BMR (Mifflin-St Jeor) = 10×${p.weight} + 6.25×${p.height} − 5×${p.age} ${p.sex === 'female' ? '− 161' : '+ 5'} = <strong>${t.bmr}</strong></p>
@@ -173,7 +176,8 @@ export const forms = {
     const raw = String(data.get('kcalOverride') || '').trim();
     const kcalOverride = raw ? num(raw) : null;
     if (raw && !(kcalOverride >= 1500 && kcalOverride <= 6000)) return 'Calorie override should be 1500–6000, or blank.';
-    Object.assign(ctx.state.profile, me, { activity, ppk, fpk, kcalOverride, goal: diet.GOALS[data.get('goal')] ? data.get('goal') : 'lean' });
+    const supplements = Object.keys(SUPPLEMENTS).filter((k) => data.getAll('supp').includes(k));
+    Object.assign(ctx.state.profile, me, { supplements, activity, ppk, fpk, kcalOverride, goal: diet.GOALS[data.get('goal')] ? data.get('goal') : 'lean' });
     ctx.toast('Profile saved.');
   },
   food(ctx, data) {

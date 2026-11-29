@@ -464,4 +464,19 @@ test('templates escape by default', () => {
   assert.equal(String(html`<p>${'<b>"x"'}</p>`), '<p>&#60;b&#62;&#34;x&#34;</p>');
 });
 
+test('profile supplements: defaults, form save, backup round trip', () => {
+  const s = fresh();
+  assert.deepEqual(s.profile.supplements, ['creatine', 'multivitamin', 'fishoil', 'd3']);
+  const text = String(settingsUi.view({ state: s, persisted: true })).replace(/<[^>]*>/g, ' ');
+  for (const name of ['Creatine', 'Multivitamin', 'Fish oil', 'Vitamin D3 capsules']) assert.ok(text.includes(name), name);
+  const data = new FormData();
+  for (const [k, v] of Object.entries({ name: 'Addy', weight: 83, height: 180, age: 18, activity: 1.6, ppk: 2, fpk: 0.9, kcalOverride: '', goal: 'lean' })) data.set(k, v);
+  data.append('supp', 'creatine'); data.append('supp', 'd3'); data.append('supp', 'bogus');
+  const ctx = { state: s, toast() {} };
+  assert.equal(settingsUi.forms.profile(ctx, data), undefined);
+  assert.deepEqual(s.profile.supplements, ['creatine', 'd3']);
+  const back = store.readBackup(store.makeBackup(s, '2026-11-30'), '2026-11-30');
+  assert.deepEqual(back.profile.supplements, ['creatine', 'd3']);
+});
+
 console.log(`${passed} checks passed${process.exitCode ? ', some FAILED' : ''}`);

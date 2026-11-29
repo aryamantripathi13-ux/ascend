@@ -320,3 +320,6 @@ export const MEALS = {
 
 // Anything matching this can never be added as a food or a log entry.
 export const BANNED = /\b(pineapple|guava|d[ha]?al|chana|chole|chick ?peas?|rajma|lentils?|sambar|vegetables?|veg|veggies?|salad|potato(es)?|aloo|tomato(es)?|onions?|spinach|palak|carrots?|cabbage|cauliflower|gobi|broccoli|capsicum|cucumber|lettuce|okra|bhindi|brinjal|eggplant|mushrooms?|beans?|gourd|pumpkin|radish|beetroot|peas|matar|sabzi|sabji|corn)\b/i;
+
+// Supplements shown in Settings > Profile. Ids are what the profile stores.
+export const SUPPLEMENTS = { creatine: 'Creatine', multivitamin: 'Multivitamin', fishoil: 'Fish oil', d3: 'Vitamin D3 capsules' };
