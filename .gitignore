@@ -1,0 +1,4 @@
+dist/
+.claude/
+*.log
+ascend-backup-*.json
