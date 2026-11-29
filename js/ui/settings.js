@@ -7,7 +7,7 @@ import { BANNED, FOODS } from '../content.js';
 import { panel, field, skyline, installSteps } from './shared.js';
 
 const DAIRY = { curd: 'Curd / yogurt', paneer: 'Paneer', whey: 'Whey protein', cheese: 'Cheese' };
-const CARBS = { rice: 'Rice', roti: 'Roti', bread: 'Bread', oats: 'Oats (with milk)' };
+const CARBS = { bread: 'Bread' };
 
 const check = (name, label, on, change) => html`<label class="check"><input type="checkbox" id="${change ? 'k' : 'o'}-${name}" name="${name}" ${on ? html`checked` : ''}
   ${change ? html`data-change="${change}" data-arg="${name}"` : ''}><span>${label}</span></label>`;

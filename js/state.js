@@ -31,7 +31,7 @@ export function defaults(today) {
     diet: {
       pick: {}, days: {}, foods: {},
       toggles: { curd: false, paneer: false, whey: false, cheese: false },
-      carbs: { rice: true, roti: true, bread: true, oats: true },
+      carbs: { bread: true },
       calAdjust: 0, lastAdjust: null, noteSeen: false,
     },
     days: {},

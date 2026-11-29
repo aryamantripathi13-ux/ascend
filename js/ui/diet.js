@@ -6,7 +6,7 @@ import { SLOTS, BANNED } from '../content.js';
 import { panel, meter, field } from './shared.js';
 
 const QUICK = [['+1 egg', 'egg', 1], ['+2 eggs', 'egg', 2], ['+250 ml milk', 'milk', 1], ['+100 g chicken', 'chicken', 1],
-  ['+1 fruit', 'fruit', 1], ['+1 plate rice', 'rice', 1], ['+2 roti', 'roti', 2]];
+  ['+1 fruit', 'fruit', 1], ['+2 bread', 'bread', 2]];
 
 export function view({ state, today }) {
   const d = state.diet;
