@@ -22,7 +22,8 @@ export function targets(state) {
 export function foodDb(diet) {
   const out = {};
   for (const [id, f] of Object.entries(FOODS)) out[id] = { ...f, ...diet.foods[id] };
-  for (const [id, f] of Object.entries(diet.foods)) if (!out[id]) out[id] = f;
+  // Only your own foods are added: an old edit to a food that no longer ships is ignored.
+  for (const [id, f] of Object.entries(diet.foods)) if (!out[id] && f.custom) out[id] = f;
   return out;
 }
 
@@ -42,7 +43,7 @@ export function mealOptions(diet, slot) {
   return MEALS[slot].filter((m) => m.items.every(([id]) => allowed(diet, db[id])));
 }
 
-const STAPLES = ['rice', 'roti', 'bread', 'oats'];
+const STAPLES = ['bread'];
 
 export function currentMeal(diet, slot, goal) {
   const options = mealOptions(diet, slot);

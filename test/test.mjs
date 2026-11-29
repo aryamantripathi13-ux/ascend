@@ -145,7 +145,7 @@ test('targets and meal options respect toggles', () => {
   };
   check();
   assert.ok(diet.mealOptions(s.diet, 'post').every((m) => !m.items.some(([id]) => id === 'whey')));
-  Object.assign(s.diet.carbs, { rice: false, roti: false, bread: false, oats: false });
+  Object.assign(s.diet.carbs, { bread: false });
   check();
 });
 
@@ -156,6 +156,21 @@ test('default meal day hits protein, calories and fruit', () => {
   assert.ok(total('p') >= 165, `protein ${total('p')}`);
   assert.ok(Math.abs(total('kcal') - 3240) <= 324, `kcal ${total('kcal')}`);
   assert.ok(total('fruit') >= 4);
+});
+
+test('rice, roti and oats are gone, even for saved data', () => {
+  const s = fresh();
+  Object.assign(s.diet.toggles, { curd: true, paneer: true, whey: true, cheese: true });
+  Object.assign(s.diet.carbs, { rice: true, roti: true, oats: true });
+  s.diet.foods.rice = { p: 6, kcal: 320, c: 70, f: 1 };
+  s.diet.pick = { breakfast: 9, lunch: 6, dinner: 7 };
+  const gone = /(rice|roti|oats?|wraps?)/i;
+  for (const t of [...Object.values(diet.foodDb(s.diet)).map((f) => f.name), ...Object.values(MEALS).flat().map((m) => m.name)]) assert.ok(!gone.test(t), t);
+  for (const ui of [dietUi, settingsUi]) {
+    const page = String(ui.view({ state: s, today: '2026-11-30' })).replace(/<[^>]*>/g, ' ');
+    assert.ok(!gone.test(page), page.match(gone)?.[0]);
+  }
+  assert.ok(!gone.test(String(settingsUi.onboarding({ state: s })).replace(/<[^>]*>/g, ' ')));
 });
 
 test('on a cut the default meals fit the lower target and keep protein', () => {
