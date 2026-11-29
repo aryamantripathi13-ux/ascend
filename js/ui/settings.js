@@ -4,7 +4,7 @@ import * as diet from '../diet.js';
 import * as cfa from '../cfa.js';
 import * as store from '../state.js';
 import { BANNED, FOODS } from '../content.js';
-import { panel, field } from './shared.js';
+import { panel, field, skyline, installSteps } from './shared.js';
 
 const DAIRY = { curd: 'Curd / yogurt', paneer: 'Paneer', whey: 'Whey protein', cheese: 'Cheese' };
 const CARBS = { rice: 'Rice', roti: 'Roti', bread: 'Bread', oats: 'Oats (with milk)' };
@@ -20,10 +20,12 @@ export const savedAgo = (iso) => {
   return s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
 };
 
-export function onboarding({ state }) {
+export function onboarding(ctx) {
+  const { state } = ctx;
   const p = state.profile;
   return html`
-    <header class="hero"><div><span class="eyebrow">System online</span><span class="huge">ASCEND</span></div></header>
+    <header class="hero">${skyline()}<div><span class="eyebrow">System online</span><span class="huge">ASCEND</span></div></header>
+    ${ctx.standalone ? '' : panel('Get the app first', installSteps(ctx), 'banner')}
     <p>Two missions: your body and CFA Level I. Confirm these and start.</p>
     <form data-form="onboard">
       ${panel('You', html`
@@ -47,7 +49,8 @@ const foodForm = (id, f) => html`
     <div class="row"><button class="ghost">Save</button>${f.custom ? html`<button type="button" class="ghost danger" data-act="delfood" data-arg="${id}">Delete</button>` : ''}</div>
   </form>`;
 
-export function view({ state, persisted }) {
+export function view(ctx) {
+  const { state, persisted } = ctx;
   const p = state.profile, d = state.diet, c = state.cfa;
   const t = diet.targets(state);
   const goal = diet.GOALS[p.goal];
@@ -95,7 +98,7 @@ export function view({ state, persisted }) {
       <button class="btn wide" data-act="reset" data-arg="fitness">Reset Fitness progress</button>
       <button class="btn wide" data-act="reset" data-arg="cfa">Reset CFA progress</button>
       <button class="btn wide danger" data-act="reset" data-arg="all">Delete ALL data</button>`, 'system')}
-    ${panel('Install', html`<p class="sub">Android: Chrome → ⋮ → Install app.</p><p class="sub">iPhone: Safari → Share → Add to Home Screen. Export a backup weekly; iOS can clear web app storage.</p>`)}`;
+    ${panel('App', ctx.standalone ? html`<p class="sub">Installed. Export a backup weekly; phones can clear app storage.</p>` : installSteps(ctx))}`;
 }
 
 const body = (data) => {

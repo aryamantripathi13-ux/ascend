@@ -18,7 +18,10 @@ const actions = all('actions'), forms = all('forms'), changes = all('changes');
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
-let state, today = iso(), persisted = false, shown = '';
+let state, today = iso(), persisted = false, shown = '', installPrompt = null;
+
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const route = () => {
   const [page, ...args] = location.hash.slice(1).split('/');
@@ -31,6 +34,15 @@ const ctx = {
   get today() { return today; },
   get persisted() { return persisted; },
   get args() { return route().args; },
+  get standalone() { return standalone(); },
+  get canInstall() { return !!installPrompt; },
+  get ios() { return ios(); },
+  async install() {
+    const prompt = installPrompt;
+    if (!prompt) return;
+    installPrompt = null; // Chrome allows one use per event
+    await prompt.prompt();
+  },
   go(hash) { if (location.hash === hash) render(); else location.hash = hash; },
   toast,
   confirm,
@@ -64,6 +76,7 @@ function render() {
     console.error(e);
     body = html`<section class="panel"><h2>This screen failed to load</h2><p>${e.message}</p><p>Your data is safe. <button class="btn" data-act="export">Export backup</button></p></section>`;
   }
+  view.classList.toggle('enter', !same); // animate new screens only, never a tick
   view.innerHTML = String(body);
   for (const [id, value] of drafts) { const el = document.getElementById(id); if (el) el.value = value; }
   for (const d of view.querySelectorAll('details[id]')) if (open.has(d.id)) d.open = open.get(d.id);
@@ -182,7 +195,7 @@ async function exportBackup() {
   const name = `ascend-backup-${today}.json`;
   const file = new File([makeBackup(state, new Date().toISOString())], name, { type: 'application/json' });
   // Installed iOS web apps handle the share sheet far better than a download link.
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] }))
+  if (ios() && navigator.canShare?.({ files: [file] }))
     return navigator.share({ files: [file] }).catch(() => {});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
@@ -237,6 +250,8 @@ document.addEventListener('change', (e) => {
 });
 
 addEventListener('hashchange', render);
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; render(); });
+addEventListener('appinstalled', () => { installPrompt = null; toast('Installed. Open ASCEND from its icon.'); });
 
 // A new day starts when the date changes, including while the app was in the background.
 function rollover() {

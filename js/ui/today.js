@@ -2,7 +2,7 @@
 import { html, fmtDate, diffDays, later } from '../util.js';
 import * as game from '../game.js';
 import * as cfa from '../cfa.js';
-import { panel, questRow, ring, meter } from './shared.js';
+import { panel, questRow, ring, meter, skyline, installSteps } from './shared.js';
 
 const GROUPS = { training: 'Training', nutrition: 'Nutrition', cfa: 'CFA' };
 
@@ -16,7 +16,7 @@ export function rankPanel(p) {
   return panel('', html`
     <div class="row">
       <span class="rank" aria-label="Rank ${p.rank}">${p.rank}</span>
-      <div class="grow">
+      <div class="grow rankline">
         <div class="row between"><strong>Level ${p.level}</strong><span class="sub">${p.into} / ${p.need} XP</span></div>
         ${meter(p.into, p.need, 'XP to next level')}
         <div class="sub">Streak <strong>${s.current}</strong> · freeze ${s.freezeUsed ? 'used this week' : 'ready'}</div>
@@ -42,15 +42,18 @@ export function cfaFooter(state, today) {
     ${info.type === 'pre' ? '' : html`<button class="ghost" data-act="dayoff">${off ? 'Undo day off' : 'Mark day off'}</button>`}`;
 }
 
-export function view({ state, today, ui }) {
+export function view(ctx) {
+  const { state, today, ui } = ctx;
   const list = game.quests(state, today);
   const s = game.dayStats(list);
   const n = game.dayNumber(state, today);
   return html`
     <header class="hero">
+      ${skyline()}
       <div><span class="eyebrow">Day</span><span class="huge">${n}</span></div>
-      <div class="right"><span>${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</span><strong class="accent">${countdown(state.cfa, today)}</strong></div>
+      <div class="right"><span>${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</span><strong class="pill">${countdown(state.cfa, today)}</strong></div>
     </header>
+    ${ctx.standalone || ui.hideInstall ? '' : panel('Get the app', html`${installSteps(ctx)}<button class="ghost" data-act="laterinstall">Not now</button>`, 'banner')}
     ${rankPanel(game.progress(state, today))}
     <div class="ringwrap">${ring(s.pct)}<p class="sub">${s.done} of ${s.total} done · ${s.xp} XP today${s.cleared ? '' : ' · 80% clears the day'}</p></div>
     ${n % 7 === 0 ? html`<a class="panel banner" href="#stats"><strong>Weekly review is ready</strong><span class="sub">${game.weeklyReview(state, today).focus}</span></a>` : ''}
@@ -63,6 +66,8 @@ export function view({ state, today, ui }) {
 }
 
 export const actions = {
+  install: (ctx) => ctx.install(),
+  laterinstall(ctx) { ctx.ui.hideInstall = true; },
   tick(ctx, id) {
     const q = game.quests(ctx.state, ctx.today).find((x) => x.id === id);
     if (!q) return;

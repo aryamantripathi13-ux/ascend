@@ -1,5 +1,5 @@
 // scripts/build.mjs stamps VERSION (a hash of every file) and ASSETS, so any change ships as a new worker.
-const VERSION = '9bc559443b4d';
+const VERSION = '368fb6d8d19e';
 const ASSETS = ["./","./icons/apple-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./js/app.js","./js/cfa.js","./js/content.js","./js/db.js","./js/diet.js","./js/fitness.js","./js/game.js","./js/state.js","./js/ui/cfa.js","./js/ui/diet.js","./js/ui/fitness.js","./js/ui/settings.js","./js/ui/shared.js","./js/ui/stats.js","./js/ui/today.js","./js/util.js","./manifest.webmanifest","./styles.css"];
 const CACHE = `ascend-${VERSION}`;
 
