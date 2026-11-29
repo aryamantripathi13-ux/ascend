@@ -479,4 +479,19 @@ test('profile supplements: defaults, form save, backup round trip', () => {
   assert.deepEqual(back.profile.supplements, ['creatine', 'd3']);
 });
 
+test('supplements quest: lists what you take, ticks by hand, hidden when none', () => {
+  const s = fresh(), d = '2026-12-01';
+  const q = () => game.quests(s, d).find((x) => x.id === 'supps');
+  assert.equal(q().sub, 'Creatine · Multivitamin · Fish oil · Vitamin D3 capsules');
+  assert.equal(q().done, false);
+  game.toggle(s, d, 'supps');
+  assert.equal(q().done, true);
+  game.snapshot(s, d);
+  assert.equal(s.days[d].q.supps.xp, 10);
+  s.profile.supplements = ['d3'];
+  assert.equal(q().sub, 'Vitamin D3 capsules');
+  s.profile.supplements = [];
+  assert.equal(q(), undefined);
+});
+
 console.log(`${passed} checks passed${process.exitCode ? ', some FAILED' : ''}`);
