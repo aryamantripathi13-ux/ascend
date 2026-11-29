@@ -23,6 +23,16 @@ export const meter = (value, max, label, cls = '') => html`
     <i style="width:${Math.min(100, max ? (100 * value) / max : 0)}%"></i>
   </div>`;
 
+// Shown only when running in a browser tab; the installed app has no address bar.
+export function installSteps({ canInstall, ios, state }) {
+  return html`
+    <p>Install ASCEND to run it full screen, with no address bar.</p>
+    ${canInstall ? html`<button class="btn wide" data-act="install">Install app</button>`
+      : ios ? html`<ol><li>Open this page in Safari</li><li>Tap Share → <strong>Add to Home Screen</strong></li><li>Open ASCEND from the new icon</li></ol>`
+        : html`<ol><li>Delete any ASCEND shortcut you already made</li><li>In Chrome tap ⋮ → <strong>Add to Home screen</strong></li><li>Choose <strong>Install</strong>, not “Create shortcut”</li></ol>`}
+    ${ios && state.onboarded ? html`<p class="warn">On iPhone the installed app can start empty. Export a backup here, then restore it on the app’s first screen.</p><button class="ghost" data-act="export">Export backup</button>` : ''}`;
+}
+
 export const stat = (label, value, note) =>
   html`<div class="stat"><span class="num">${value}</span><span class="sub">${label}</span>${note ? html`<span class="sub">${note}</span>` : ''}</div>`;
 
@@ -63,12 +73,35 @@ export function lineChart(points, { label, unit = '', ref, refLabel, digits = 1 
 }
 
 export function ring(pct) {
-  const around = 2 * Math.PI * 52;
+  const around = 2 * Math.PI * 49;
   return html`
     <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${Math.round(pct * 100)}% of today's quests done">
-      <circle cx="60" cy="60" r="52" class="track"/>
-      <circle cx="60" cy="60" r="52" class="fill ${pct >= 0.8 ? 'cleared' : ''}" stroke-dasharray="${around}" stroke-dashoffset="${around * (1 - pct)}" transform="rotate(-90 60 60)"/>
-      <text x="60" y="63" class="pct">${Math.round(pct * 100)}%</text>
+      <circle cx="60" cy="60" r="58.9" class="ticks"/>
+      <circle cx="60" cy="60" r="49" class="track"/>
+      ${pct > 0 ? html`<circle cx="60" cy="60" r="49" class="fill ${pct >= 0.8 ? 'cleared' : ''}" stroke-dasharray="${around}" stroke-dashoffset="${around * (1 - pct)}" transform="rotate(-90 60 60)"/>` : ''}
+      <text x="60" y="66" class="pct">${Math.round(pct * 100)}%</text>
       <text x="60" y="82" class="cap">${pct >= 0.8 ? 'CLEARED' : 'TODAY'}</text>
     </svg>`;
 }
+
+// Original night-city artwork: [x, width, height, spire].
+const TOWERS = [[-6, 34, 58, 0], [24, 22, 86, 1], [44, 38, 46, 0], [80, 20, 104, 1], [98, 36, 62, 0], [132, 24, 40, 0],
+  [154, 44, 54, 0], [196, 22, 92, 1], [216, 38, 66, 0], [252, 26, 112, 1], [276, 36, 50, 0], [310, 22, 88, 1], [330, 36, 60, 0]];
+const tower = ([x, w, h, spire]) => {
+  const top = 180 - h;
+  return spire ? `M${x} 180V${top}L${x + w / 2 - 1} ${top - 8}V${top - 20}h2v12L${x + w} ${top}V180Z` : `M${x} 180V${top}h${w * 0.3}v-6h${w * 0.4}v6h${w * 0.3}V180Z`;
+};
+const windows = ([x, w, h]) => {
+  const out = [];
+  for (let row = 0; row * 11 < h - 16; row++)
+    for (let col = 0; col * 7 < w - 8; col++)
+      if ((x * 7 + row * 13 + col * 31 + 400) % 17 < 3) out.push(`M${x + 4 + col * 7} ${188 - h + row * 11}h2.6v4h-2.6z`);
+  return out.join('');
+};
+export const skyline = () => html`
+  <svg class="art" viewBox="0 0 360 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f9c80e" stop-opacity=".5"/><stop offset="1" stop-color="#f9c80e" stop-opacity="0"/></linearGradient></defs>
+    <path class="beam" d="M118 180L150-10h62Z" fill="url(#beam)"/>
+    <path class="far" d="M0 180V118h26v-18h30v28h40V96h22v34h46v-22h34v16h38V92h28v30h34v-14h30v22h32v50Z"/>
+    ${TOWERS.map((t) => html`<path class="tower" d="${tower(t)}"/><path class="lit" d="${windows(t)}"/>`)}
+  </svg>`;

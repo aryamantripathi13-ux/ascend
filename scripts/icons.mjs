@@ -11,17 +11,24 @@ const segment = (x, y, ax, ay, bx, by) => {
   const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
   return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
 };
-const HEX = Array.from({ length: 6 }, (_, i) => [0.82 * Math.sin((i * Math.PI) / 3), -0.82 * Math.cos((i * Math.PI) / 3)]);
-const CHEVRONS = [[-0.36, 0.02, 0, -0.34], [0, -0.34, 0.36, 0.02], [-0.36, 0.36, 0, 0], [0, 0, 0.36, 0.36]];
+const HEX = Array.from({ length: 6 }, (_, i) => [0.88 * Math.sin((i * Math.PI) / 3), -0.88 * Math.cos((i * Math.PI) / 3)]);
+const CHEVRONS = [[-0.34, 0, 0, -0.34], [0, -0.34, 0.34, 0], [-0.34, 0.36, 0, 0.02], [0, 0.02, 0.34, 0.36]];
 
+const GOLD = [249, 200, 14];
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
+// signed distance to the pointy-top hexagon of circumradius r (negative inside)
+const hexDistance = (x, y, r) =>
+  Math.max(...[0, 60, 120].map((deg) => Math.abs(x * Math.cos((deg * Math.PI) / 180) + y * Math.sin((deg * Math.PI) / 180)))) - r * Math.cos(Math.PI / 6);
+
+// Black plate, gold armour hexagon, chevrons cut out in black.
 function colour(x, y) {
-  const frame = Math.min(...HEX.map((p, i) => segment(x, y, ...p, ...HEX[(i + 1) % 6])));
+  const bg = mix([5, 5, 7], [34, 30, 14], 1 - Math.hypot(x, y + 0.35));
+  const plate = hexDistance(x, y, 0.76);
+  const rim = Math.min(...HEX.map((p, i) => segment(x, y, ...p, ...HEX[(i + 1) % 6])));
   const mark = Math.min(...CHEVRONS.map((c) => segment(x, y, ...c)));
-  const bg = [6, 10, 20].map((v, i) => v + Math.max(0, 1 - Math.hypot(x, y + 0.2)) * [10, 28, 60][i]);
-  if (mark < 0.075) return [232, 250, 255];
-  if (frame < 0.04) return [63, 216, 255];
-  const glow = Math.max(0, 1 - Math.min(frame, mark - 0.03) / 0.16) ** 2 * 0.55;
-  return bg.map((v, i) => v + ([63, 216, 255][i] - v) * glow);
+  if (plate < 0) return mark < 0.09 ? [9, 9, 11] : mix([255, 232, 120], [196, 142, 0], (y + x * 0.35 + 0.75) / 1.5);
+  if (rim < 0.022) return GOLD;
+  return mix(bg, GOLD, Math.max(0, 1 - plate / 0.22) ** 2 * 0.3);
 }
 
 const chunk = (type, data) => {

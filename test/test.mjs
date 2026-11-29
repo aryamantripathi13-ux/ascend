@@ -378,6 +378,13 @@ test('every screen renders on every kind of day and every button has a handler',
         collect(page);
       }
   collect(String(settingsUi.onboarding({ state: s })));
+  // browser tab vs installed app
+  for (const extra of [{ canInstall: true }, { ios: true }]) {
+    const page = String(todayUi.view({ state: s, today: '2026-11-30', ui: {}, ...extra }));
+    assert.ok(page.includes('Get the app') && !/undefined|NaN/.test(page));
+    collect(page);
+  }
+  assert.ok(!String(todayUi.view({ state: s, today: '2026-11-30', ui: {}, standalone: true })).includes('Get the app'));
   for (const k of Object.keys(used)) for (const name of used[k]) assert.ok(names(k).includes(name), `no handler for ${k} ${name}`);
 });
 
