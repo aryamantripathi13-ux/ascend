@@ -1,43 +1,53 @@
-// Fitness tab: today's workout, week overview, body tracking and court log.
-import { html, addDays, fmtDate, num, round, sum } from '../util.js';
+// Fitness tab: today's workout, basketball and cardio, week overview and body tracking.
+import { html, addDays, fmtDate, num, round } from '../util.js';
 import * as fit from '../fitness.js';
 import * as game from '../game.js';
-import { SESSIONS, PHASES, ZONES } from '../content.js';
-import { panel, tabs, field, stat, lineChart } from './shared.js';
+import { SESSIONS, PHASES } from '../content.js';
+import { panel, tabs, field, stat, lineChart, questRow } from './shared.js';
 
-const NAV = [['#fitness', 'Workout', 'workout'], ['#fitness/week', 'Week', 'week'], ['#fitness/body', 'Body', 'body'], ['#fitness/court', 'Court', 'court']];
-const UNIT = { plyo: 'jumps', sprint: 'sprints', reps: 'reps', sec: 'sec', min: 'min', w: 'reps' };
+const NAV = [['#fitness', 'Workout', 'workout'], ['#fitness/week', 'Week', 'week'], ['#fitness/body', 'Body', 'body']];
+const UNIT = { plyo: 'jumps', sprint: 'sprints', reps: 'reps', sec: 'sec', w: 'reps' };
 const MEASURES = { waist: 'Waist', shoulders: 'Shoulders', chest: 'Chest', arm: 'Arm', thigh: 'Thigh' };
 
-const target = (ex) => `${ex.sets} × ${ex.reps[0] === ex.reps[1] ? ex.reps[0] : ex.reps.join('–')} ${UNIT[ex.type] || ''}`;
-const setText = (ex, s) => (ex.type === 'w' ? `${s.w}×${s.r}` : `${s.r}`);
+const target = (ex) => ex.dose || `${ex.sets} × ${ex.reps[0] === ex.reps[1] ? ex.reps[0] : ex.reps.join('–')} ${UNIT[ex.type]}`;
+const doneTick = (ex, done) => html`<button class="tick" role="checkbox" aria-checked="${String(done)}" aria-label="${ex.name} done" data-act="exdone" data-arg="${ex.id}">✓</button>`;
+
+// Basketball drills are a plain checklist.
+const drillList = (state, today, drills) => html`<ul class="quests">${drills.map((ex) => {
+  const done = fit.exerciseDone(state, today, ex);
+  return html`<li class="quest ${done ? 'done' : ''}">${doneTick(ex, done)}
+    <div class="qbody"><span class="qtitle">${ex.name}</span><span class="sub full">${ex.dose} · ${ex.cue}</span></div></li>`;
+})}</ul>`;
 
 function exerciseCard(state, today, ex) {
   const log = state.fitness.logs[today]?.ex?.[ex.key];
   const hint = fit.suggest(state, today, ex);
   const done = fit.exerciseDone(state, today, ex);
   const recentPain = fit.painFlags(state.fitness, addDays(today, -6), today).some((p) => p.name === ex.name);
-  const rows = Array.from({ length: ex.type === 'shoot' ? 0 : ex.sets }, (_, i) => {
+  const rows = ex.type !== 'w' ? null : Array.from({ length: ex.sets }, (_, i) => {
     const saved = log?.sets?.[i];
     const v = saved || hint.prefill(i);
     return html`
       <div class="set ${saved ? 'logged' : ''}">
-        <span class="sub">${ex.sets > 1 ? `Set ${i + 1}` : 'Done'}</span>
-        ${ex.type === 'w' ? html`<input id="w-${ex.key}-${i}" inputmode="decimal" value="${v.w}" placeholder="kg" aria-label="${ex.name} set ${i + 1} weight in kg"><span class="sub">kg ×</span>` : ''}
-        <input id="r-${ex.key}-${i}" inputmode="numeric" value="${v.r}" aria-label="${ex.name} set ${i + 1} ${UNIT[ex.type]}">
+        <span class="sub">Set ${i + 1}</span>
+        <input id="w-${ex.key}-${i}" inputmode="decimal" value="${v.w}" placeholder="kg" aria-label="${ex.name} set ${i + 1} weight in kg"><span class="sub">kg ×</span>
+        <input id="r-${ex.key}-${i}" inputmode="numeric" value="${v.r}" aria-label="${ex.name} set ${i + 1} reps">
         <button class="tick" role="checkbox" aria-checked="${String(!!saved)}" aria-label="Log set ${i + 1}" data-act="logset" data-arg="${ex.id}:${i}">✓</button>
       </div>`;
   });
   return html`
     <section class="panel ex ${done ? 'done' : ''}">
-      <h3>${ex.name} ${hint.levelUp ? html`<span class="badge">Level up +2.5 kg</span>` : ''} ${done ? html`<span class="badge ok">Done</span>` : ''}</h3>
-      <p class="sub">${target(ex)}${ex.rest ? ` · rest ${ex.rest} min` : ''}</p>
+      <div class="row">${doneTick(ex, done)}
+        <div class="grow"><h3>${ex.name} ${hint.levelUp ? html`<span class="badge">Level up +2.5 kg</span>` : ''}</h3>
+          <p class="sub">${target(ex)}${ex.rest ? ` · rest ${ex.rest} min` : ''}</p></div></div>
       <p class="sub">${ex.cue}</p>
-      ${hint.last ? html`<p class="sub">Last (${fmtDate(hint.last.date)}): ${hint.done.map((s) => setText(ex, s)).join(', ')}</p>` : ''}
-      ${ex.type === 'shoot' ? html`<a class="btn" href="#fitness/court">Open court log</a>` : rows}
+      ${rows ? html`<details id="sets-${ex.key}" ${log?.sets?.some(Boolean) ? html`open` : ''}>
+        <summary>Log weights <span class="sub">optional${hint.done.length ? ` · last ${hint.done.map((x) => `${x.w}×${x.r}`).join(', ')}` : ''}</span></summary>
+        ${rows}
+        ${hint.done.length ? html`<button class="ghost" data-act="copylast" data-arg="${ex.id}">Copy last</button>` : ''}
+      </details>` : ''}
       ${log?.pain || recentPain ? html`<p class="warn">Pain flagged. Swap to ${ex.swapName}. If it persists, get it checked.</p>` : ''}
       <div class="row wrap">
-        ${ex.type !== 'shoot' && hint.last ? html`<button class="ghost" data-act="copylast" data-arg="${ex.id}">Copy last</button>` : ''}
         <button class="ghost ${log?.pain ? 'hot' : ''}" data-act="swap" data-arg="${ex.id}">Swap → ${ex.swapName}</button>
         <button class="ghost ${log?.pain ? 'danger' : ''}" data-act="pain" data-arg="${ex.id}" aria-pressed="${String(!!log?.pain)}">Pain</button>
       </div>
@@ -56,17 +66,25 @@ const warmup = (p) => html`
   <details class="panel" id="warmup" ${p.idx === 6 ? html`open` : ''}><summary>${p.idx === 6 ? 'Recovery plan' : 'Warm-up (every session)'}</summary>
     <ul>${p.session.warmup.map((w) => html`<li>${w}</li>`)}</ul></details>`;
 
-function workout({ state, today }) {
+function workout({ state, today, ui }) {
   const p = fit.prescription(state, today);
   const c = fit.contacts(state, today);
-  const quests = game.quests(state, today).filter((q) => ['workout', 'mobility', 'sleep'].includes(q.id));
+  const quests = game.quests(state, today);
+  const lifts = p.exercises.filter((e) => e.type !== 'task');
+  const drills = p.skills ? p.skills.drills : p.exercises.filter((e) => e.type === 'task');
+  const cards = lifts.map((ex) => exerciseCard(state, today, ex));
+  const hoops = drills.length ? panel(`Basketball${p.skills ? ` · ${p.skills.name}` : ''}`, drillList(state, today, drills), 'system') : '';
+  const daily = quests.filter((q) => ['cardio', 'steps'].includes(q.id));
   return html`
     ${header(p)}
     ${p.exercises.some((e) => e.type === 'plyo' || e.type === 'sprint') ? html`<p class="sub ${c.used > c.cap ? 'bad' : ''}">Jump + sprint contacts this week: ${c.used} / ${c.cap}${c.used >= c.cap ? '. Cap reached, stop jumping and sprinting.' : ''}</p>` : ''}
     ${warmup(p)}
-    ${p.exercises.map((ex) => exerciseCard(state, today, ex))}
-    ${quests.map((q) => html`<button class="btn wide ${q.done ? 'on' : ''}" data-act="tick" data-arg="${q.id}">${q.done ? '✓ ' : ''}${q.id === 'workout' ? (q.done ? 'Workout complete' : 'Mark workout done') : q.title}</button>`)}`;
+    ${p.skills ? [cards, hoops] : [hoops, cards]}
+    ${panel(p.cardio ? 'Cardio and steps' : 'Steps', html`<ul class="quests">${daily.map((q) => questRow(q, ui?.popped))}</ul>`)}
+    ${quests.filter((q) => ['workout', 'mobility', 'sleep'].includes(q.id)).map((q) => html`<button class="btn wide ${q.done ? 'on' : ''}" data-act="tick" data-arg="${q.id}">${q.done ? '✓ ' : ''}${q.id === 'workout' ? (q.done ? 'Workout complete' : 'Mark workout done') : q.title}</button>`)}`;
 }
+
+const extras = (session) => [session.skills && `Basketball: ${session.skills.name}`, session.cardio?.name].filter(Boolean).join(' · ');
 
 function week({ state, today, args }) {
   const s = fit.sessionFor(state.fitness, today);
@@ -75,7 +93,8 @@ function week({ state, today, args }) {
     const date = addDays(start, Math.min(6, Number(args[1]) || 0));
     const p = fit.prescription(state, date);
     return html`${header(p)}${warmup(p)}
-      ${p.exercises.map((ex) => panel('', html`<h3>${ex.name}</h3><p class="sub">${target(ex)}${ex.rest ? ` · rest ${ex.rest} min` : ''}</p><p class="sub">${ex.cue}</p>`))}
+      ${[...p.exercises, ...(p.skills?.drills || [])].map((ex) => panel('', html`<h3>${ex.name}</h3><p class="sub">${target(ex)}${ex.rest ? ` · rest ${ex.rest} min` : ''}</p><p class="sub">${ex.cue}</p>`))}
+      ${p.cardio ? panel('Cardio', html`<p>${p.cardio.name}, ${p.cardio.minutes} min</p>`) : ''}
       <a class="btn wide" href="#fitness/week">Back to week</a>`;
   }
   return html`
@@ -83,12 +102,14 @@ function week({ state, today, args }) {
       const d = addDays(start, i);
       const q = state.days[d]?.q;
       const done = q?.workout?.done || q?.mobility?.done;
-      return html`<li class="${d === today ? 'now' : ''}"><a href="#fitness/preview/${i}"><span>Day ${i + 1} · ${session.name}</span><span class="sub">${fmtDate(d)}${done ? ' · ✓ done' : d === today ? ' · today' : ''}</span></a></li>`;
+      return html`<li class="${d === today ? 'now' : ''}"><a href="#fitness/preview/${i}"><span>Day ${i + 1} · ${session.name}</span>
+        <span class="sub">${fmtDate(d)}${done ? ' · ✓ done' : d === today ? ' · today' : ''}</span><span class="sub">${extras(session)}</span></a></li>`;
     })}</ul>`)}
     ${panel('12-week plan', html`<ul class="list">
       <li>Weeks 1–4 · Foundation: baselines, learn the movements, moderate volume</li>
       <li>Weeks 5–8 · Build: more volume, heavier compounds, more jumps</li>
       <li>Weeks 9–12 · Peak: higher intensity, power and speed</li>
+      <li>Easy cardio grows from 20 to 30 min as the phases move on</li>
       <li>Deload: CFA exam week and the week before, or after week 6 if lifts stall</li>
     </ul>`)}`;
 }
@@ -130,55 +151,37 @@ function body({ state, today }) {
     ${prBoard(state)}`;
 }
 
-function court({ state, today }) {
-  const all = Object.entries(state.fitness.court).sort(([a], [b]) => a.localeCompare(b));
-  const now = state.fitness.court[today];
-  const shots = (log, i) => sum(Object.entries(log.zones).filter(([z]) => z !== 'ft'), ([, v]) => v[i]);
-  const row = (id, label, v) => html`<div class="shot"><span>${label}</span>
-    <input id="c-${id}-m" name="${id}-m" inputmode="numeric" value="${v?.[0] ?? ''}" placeholder="made" aria-label="${label} made">
-    <span class="sub">/</span>
-    <input id="c-${id}-a" name="${id}-a" inputmode="numeric" value="${v?.[1] ?? ''}" placeholder="att" aria-label="${label} attempts"></div>`;
-  return html`
-    ${panel('Today’s court log', html`
-      <form data-form="court">
-        <p class="sub">Made / attempted by zone.</p>
-        ${Object.entries(ZONES).map(([z, label]) => row(z, label, now?.zones?.[z]))}
-        ${row('rh', 'Right-hand finishes', now?.rh)}
-        <button class="btn">Save court log</button>
-      </form>`, 'system')}
-    ${panel('Field goal % per session', lineChart(all.filter(([, l]) => shots(l, 1)).map(([d, l]) => ({ x: d, y: (100 * shots(l, 0)) / shots(l, 1) })), { label: 'Field goal percentage', unit: '%', digits: 0 }))}
-    ${panel('Right-hand finishes made', lineChart(all.filter(([, l]) => l.rh?.[1]).map(([d, l]) => ({ x: d, y: l.rh[0] })), { label: 'Right hand finishes made', digits: 0 }))}
-    ${panel('All-time by zone', html`<table>${Object.entries(ZONES).map(([z, label]) => {
-      const made = sum(all, ([, l]) => l.zones[z]?.[0] || 0), att = sum(all, ([, l]) => l.zones[z]?.[1] || 0);
-      return html`<tr><td>${label}</td><td>${made}/${att}</td><td>${att ? `${Math.round((100 * made) / att)}%` : '—'}</td></tr>`;
-    })}</table>`)}`;
-}
-
 export function view(ctx) {
   const [sub] = ctx.args;
-  const key = sub === 'preview' ? 'week' : ['week', 'body', 'court'].includes(sub) ? sub : 'workout';
-  const body_ = key === 'week' ? week({ ...ctx, args: sub === 'preview' ? ctx.args : [] }) : { workout, body, court }[key](ctx);
-  return html`${tabs(NAV, key)}${body_}`;
+  const key = sub === 'preview' ? 'week' : ['week', 'body'].includes(sub) ? sub : 'workout';
+  const page = key === 'week' ? week({ ...ctx, args: sub === 'preview' ? ctx.args : [] }) : { workout, body }[key](ctx);
+  return html`${tabs(NAV, key)}${page}`;
 }
 
-const find = (ctx, id) => fit.prescription(ctx.state, ctx.today).exercises.find((e) => e.id === id);
+const find = (ctx, id) => {
+  const p = fit.prescription(ctx.state, ctx.today);
+  return [...p.exercises, ...(p.skills?.drills || [])].find((e) => e.id === id);
+};
 
 function afterSets(ctx, ex) {
-  game.relog(ctx.state, ctx.today, 'workout');
+  game.relog(ctx.state, ctx.today, 'workout', 'skills');
   ctx.vibrate();
   const c = fit.contacts(ctx.state, ctx.today);
   if ((ex.type === 'plyo' || ex.type === 'sprint') && c.used > c.cap) ctx.toast(`Contact cap passed (${c.used}/${c.cap}). Stop jumping and sprinting this week.`);
 }
 
 export const actions = {
+  exdone(ctx, id) {
+    const ex = find(ctx, id);
+    if (ex && fit.toggleDone(ctx.state, ctx.today, ex)) afterSets(ctx, ex);
+  },
   logset(ctx, arg, el) {
     const [id, i] = arg.split(':');
     const ex = find(ctx, id);
     const entry = ctx.state.fitness.logs[ctx.today]?.ex?.[ex.key];
     if (entry?.sets?.[+i]) { entry.sets[+i] = null; return; }
     const row = el.closest('.set').querySelectorAll('input');
-    const r = num(row[row.length - 1].value);
-    const w = ex.type === 'w' ? num(row[0].value) : 0;
+    const [w, r] = [num(row[0].value), num(row[1].value)];
     if (!r) return ctx.toast('Enter a number first.');
     if (w == null) return ctx.toast('Enter the weight (0 for bodyweight).');
     fit.logSet(ctx.state, ctx.today, ex, +i, { w, r });
@@ -244,23 +247,5 @@ export const forms = {
     fit.upsert(ctx.state.fitness.tests, { d: ctx.today, ...v });
     game.relog(ctx.state, ctx.today, 'tests');
     ctx.toast('Tests saved.');
-  },
-  court(ctx, data) {
-    const pair = (id) => {
-      const m = num(data.get(`${id}-m`) || 0), a = num(data.get(`${id}-a`) || 0);
-      return m == null || a == null || m > a ? null : [m, a];
-    };
-    const zones = {};
-    for (const z of Object.keys(ZONES)) {
-      const v = pair(z);
-      if (!v) return `${ZONES[z]}: makes can’t exceed attempts.`;
-      zones[z] = v;
-    }
-    const rh = pair('rh');
-    if (!rh) return 'Right-hand finishes: makes can’t exceed attempts.';
-    if (![...Object.values(zones), rh].some(([, a]) => a)) return 'Log at least one attempt.';
-    ctx.state.fitness.court[ctx.today] = { zones, rh };
-    game.relog(ctx.state, ctx.today, 'workout');
-    ctx.toast('Court log saved.');
   },
 };

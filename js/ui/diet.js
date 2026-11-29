@@ -52,7 +52,7 @@ export function view({ state, today }) {
     <h2 class="heading">Meal plan</h2>
     ${Object.entries(SLOTS).map(([slot, label]) => {
       const eaten = log.find((e) => e.slot === slot);
-      const m = diet.currentMeal(d, slot);
+      const m = diet.currentMeal(d, slot, state.profile.goal);
       if (!eaten && !m) return panel(label, html`<p class="sub">Every option here uses a food you switched off. Use quick add, or turn foods back on in Settings.</p>`);
       return html`<section class="panel meal ${eaten ? 'done' : ''}">
         <p class="eyebrow">${label}</p>
@@ -95,7 +95,7 @@ export const actions = {
     const log = diet.dayEntry(ctx.state.diet, ctx.today).log;
     const i = log.findIndex((e) => e.slot === slot);
     if (i >= 0) return void log.splice(i, 1);
-    const meal = diet.currentMeal(ctx.state.diet, slot);
+    const meal = diet.currentMeal(ctx.state.diet, slot, ctx.state.profile.goal);
     if (!meal) return;
     const { name, p, kcal, c, f, fruit } = meal;
     add(ctx, { slot, name, p, kcal, c, f, fruit });
