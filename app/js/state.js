@@ -92,7 +92,7 @@ export const describe = {
   fitness: (s) => [
     `${count(s.fitness.logs)} logged workout days, swaps and pain flags`,
     `${s.fitness.weights.length} weigh-ins, ${s.fitness.measures.length} measurement entries`,
-    `${s.fitness.tests.length} athletic test entries and ${count(s.fitness.court)} court logs (PRs go with them)`,
+    `${s.fitness.tests.length} athletic test entries (PRs go with them)`,
     'Training XP from every day',
     'Kept: CFA data, food and water logs, profile and program start date',
   ],

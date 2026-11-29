@@ -24,7 +24,7 @@ function scale(ex, p, deload) {
   let sets = ex.sets[p], reps = ex.reps[p];
   if (deload) {
     if (sets > 1) sets = Math.max(1, Math.round(sets * 0.6));
-    else if (ex.type !== 'shoot') reps = reps.map((r) => Math.max(1, Math.round(r * 0.6)));
+    else reps = reps.map((r) => Math.max(1, Math.round(r * 0.6)));
   }
   return { sets, reps };
 }
@@ -39,21 +39,37 @@ export function prescription(state, date) {
   const s = sessionFor(state.fitness, date);
   const deload = deloadReason(state, date);
   const p = 'FBP'.indexOf(s.phase);
+  const prepare = (ex) => ({ ...ex, ...scale(ex, p, deload), ...variant(state.fitness, ex) });
+  const { skills, cardio } = s.session;
   return {
     ...s, deload,
-    exercises: s.session.exercises.map((ex) => ({ ...ex, ...scale(ex, p, deload), ...variant(state.fitness, ex) })),
+    exercises: s.session.exercises.map(prepare),
+    skills: skills ? { name: skills.name, drills: skills.drills.map((d) => ({ ...d, ...variant(state.fitness, d) })) } : null,
+    cardio: cardio ? { name: cardio.name, minutes: deload ? Math.round((cardio.minutes[p] * 0.6) / 5) * 5 : cardio.minutes[p] } : null,
   };
 }
 
 export const loggedSets = (log, key) => (log?.ex?.[key]?.sets || []).filter(Boolean);
 
-export const exerciseDone = (state, date, ex) =>
-  ex.type === 'shoot' ? !!state.fitness.court[date] : loggedSets(state.fitness.logs[date], ex.key).length >= ex.sets;
+// A tick (or untick) wins; otherwise the exercise is done once every prescribed set is logged.
+export const exerciseDone = (state, date, ex) => {
+  const log = state.fitness.logs[date];
+  return log?.ex?.[ex.key]?.done ?? loggedSets(log, ex.key).length >= ex.sets;
+};
 
-export function workoutComplete(state, date) {
-  const { exercises } = prescription(state, date);
-  return exercises.length > 0 && exercises.every((ex) => exerciseDone(state, date, ex));
+export function toggleDone(state, date, ex) {
+  const done = !exerciseDone(state, date, ex);
+  const entry = entryFor(state, date, ex);
+  entry.done = done;
+  // Without weights to type, the prescribed work is recorded so jump and sprint counts stay right.
+  // Typed weights are never touched.
+  if (ex.type !== 'w') entry.sets = done ? Array.from({ length: ex.sets }, () => ({ w: 0, r: ex.reps[1] })) : [];
+  return done;
 }
+
+const allDone = (state, date, list) => list.length > 0 && list.every((ex) => exerciseDone(state, date, ex));
+export const workoutComplete = (state, date) => allDone(state, date, prescription(state, date).exercises);
+export const skillsComplete = (state, date) => allDone(state, date, prescription(state, date).skills?.drills || []);
 
 export function entryFor(state, date, ex) {
   const log = (state.fitness.logs[date] ||= { ex: {} });
@@ -65,6 +81,7 @@ export function entryFor(state, date, ex) {
 }
 export function logSet(state, date, ex, i, set) {
   const entry = entryFor(state, date, ex);
+  delete entry.done;
   for (let j = 0; j < i; j++) entry.sets[j] ??= null;
   entry.sets[i] = set;
 }

@@ -130,18 +130,27 @@ export const STANDARDS = MODULES.filter((m) => m.name.startsWith('Guidance for '
 
 // ---------- Training program ----------
 // ex(id, name, type, sets per phase, reps per phase, rest min, cue, swaps, mainLift)
-// types: w = weight x reps; plyo / sprint = counted contacts; reps; sec; min; shoot = done by the court log
+// types: w = weight x reps (optional logging); plyo / sprint = counted contacts; reps; sec; task = tick only
 const ex = (id, name, type, sets, reps, rest, cue, swaps, main = false) => ({
   id, name, type, sets, reps, rest, cue, swaps, main,
 });
 const same = (v) => [v, v, v];
+// A basketball drill: one tick, no numbers to type.
+const task = (id, name, dose, cue) => ({ ...ex(id, name, 'task', same(1), same([1, 1]), 0, cue, []), dose });
+// Easy, low-impact cardio sits only on non-jump days, because hard or frequent cardio blunts power first.
+const ZONE2 = { name: 'Incline walk or bike', minutes: [20, 25, 30] };
 
 export const PHASES = { F: 'Foundation', B: 'Build', P: 'Peak' };
 export const CONTACT_CAP = { F: 110, B: 140, P: 130 };
 
 export const SESSIONS = [
   {
-    key: 'upperA', name: 'Upper A — Push', focus: 'Upper chest, shoulders, triceps, abs',
+    key: 'upperA', name: 'Upper A — Push', focus: 'Upper chest, shoulders, triceps, abs', cardio: ZONE2,
+    skills: { name: 'Right-hand handles', drills: [
+      task('sk-pound', 'Right-hand pound series', '4 moves × 30 s, 3 rounds', 'Waist, knee, cross in front, in-and-out. Eyes up.'),
+      task('sk-pace', 'Change of pace into right layup', '15 makes', 'Slow, then explode. Finish with the right hand.'),
+      task('sk-mikan', 'Mikan and reverse Mikan', '3 × 10 makes', 'Ball stays high. Do an extra round on the right.'),
+    ] },
     warmup: ['5 min easy cardio', 'Band pull-aparts and arm circles, 2 × 15', 'Scapular push-ups, 2 × 10', '2 ramp-up sets of the first lift'],
     exercises: [
       ex('incline', 'Incline barbell press', 'w', [3, 4, 5], [[6, 10], [6, 8], [4, 6]], 2.5, 'Bench at about 30°. Shoulder blades pinned, bar to upper chest.', ['Incline dumbbell press', 'Incline machine press'], true),
@@ -166,7 +175,12 @@ export const SESSIONS = [
     ],
   },
   {
-    key: 'upperB', name: 'Upper B — Pull', focus: 'Lats, upper back, rear delts, biceps',
+    key: 'upperB', name: 'Upper B — Pull', focus: 'Lats, upper back, rear delts, biceps', cardio: ZONE2,
+    skills: { name: 'Right-hand finishing', drills: [
+      task('sk-onefoot', 'Right layups off the left foot', '20 makes', 'Both sides of the rim. Use the glass.'),
+      task('sk-power', 'Power and reverse layups, right hand', '10 makes each', 'Two feet, chin the ball, protect it.'),
+      task('sk-inside', 'Inside-hand layups', '10 makes', 'Right hand from the left side. Soft touch.'),
+    ] },
     warmup: ['5 min easy cardio', 'Dead hangs, 2 × 20 s', 'Band face pulls, 2 × 15', '2 ramp-up sets of the first lift'],
     exercises: [
       ex('pullup', 'Weighted pull-up', 'w', [4, 4, 5], [[4, 8], [4, 8], [3, 6]], 2.5, 'Log added weight (0 = bodyweight). Full hang to chin over bar.', ['Assisted pull-up', 'Neutral-grip pulldown'], true),
@@ -182,15 +196,24 @@ export const SESSIONS = [
     key: 'court', name: 'Court Day', focus: 'Right-hand finishing, handles, shooting, conditioning',
     warmup: ['5 min jog and dynamic stretches', 'Defensive slides, 2 lengths', 'Form shooting close to the rim, 25 makes'],
     exercises: [
-      ex('finish', 'Right-hand finishing package', 'reps', [4, 4, 4], same([10, 10]), 1, 'One set each: Mikan, right-hand layups, reverse, floaters.', ['Right-hand Mikan only', 'Right-hand layups off two feet']),
-      ex('handle', 'Weak-hand ball-handling', 'min', [1, 1, 1], [[10, 10], [12, 12], [15, 15]], 1, 'Right hand: pounds, crossovers, change of pace.', ['Two-ball dribbling', 'Cone dribbling']),
-      ex('shoot', 'Shooting volume', 'shoot', [1, 1, 1], same([1, 1]), 0, 'Log makes and attempts in the Court tab.', ['Free-throw volume']),
+      task('ct-mikan', 'Mikan series', '4 × 10 makes', 'Mikan, then reverse Mikan. Extra round on the right.'),
+      task('ct-finish', 'Right-hand finishing package', '10 makes each', 'Layup, power layup, reverse, floater.'),
+      task('ct-handle', 'Right-hand handles on the move', '12 min', 'Crossovers, hesitations, change of pace into a finish.'),
+      task('ct-form', 'Form shooting', '40 makes', 'Start at the rim, step back only when it is clean.'),
+      task('ct-spots', 'Catch-and-shoot, 5 spots', '10 makes per spot', 'Feet set before the catch.'),
+      task('ct-pull', 'Pull-up jumpers off the dribble', '15 makes each direction', 'Drive right as often as left.'),
+      task('ct-ft', 'Free throws', '30 shots', 'Same routine every shot.'),
       ex('suicide', 'Full-court sprints / suicides', 'sprint', [1, 1, 1], [[4, 4], [6, 6], [6, 6]], 1.5, 'Touch each line. Stop if form breaks.', ['Bike intervals (low impact)', 'Half-court shuttles']),
-      ex('mobility', 'Mobility', 'min', [1, 1, 1], same([10, 10]), 0, 'Hips, ankles, hamstrings.', ['Foam rolling']),
+      task('ct-cool', 'Cool-down mobility', '10 min', 'Hips, ankles, hamstrings.'),
     ],
   },
   {
-    key: 'upperC', name: 'Upper C — Shoulders + Arms', focus: 'Delt width and arm volume',
+    key: 'upperC', name: 'Upper C — Shoulders + Arms', focus: 'Delt width and arm volume', cardio: ZONE2,
+    skills: { name: 'Shooting', drills: [
+      task('sk-form', 'Form shooting, close range', '40 makes', 'Elbow under the ball, hold the follow-through.'),
+      task('sk-spots', 'Catch-and-shoot, 5 spots', '8 makes per spot', 'Same footwork every rep.'),
+      task('sk-ft', 'Free throws', '25 shots', 'Same routine every shot.'),
+    ] },
     warmup: ['5 min easy cardio', 'Band external rotations, 2 × 15', '2 ramp-up sets of the first press'],
     exercises: [
       ex('dbpress', 'Seated dumbbell shoulder press', 'w', [4, 4, 4], [[6, 10], [6, 10], [5, 8]], 2, 'Elbows slightly forward, full range.', ['Machine shoulder press', 'Arnold press'], true),
@@ -217,13 +240,11 @@ export const SESSIONS = [
     ],
   },
   {
-    key: 'recovery', name: 'Recovery', focus: 'Mobility, sleep, easy movement',
+    key: 'recovery', name: 'Recovery', focus: 'Mobility, sleep, easy movement', cardio: { name: 'Easy walk', minutes: [30, 35, 40] },
     warmup: ['10–15 min mobility: hip flexors, hamstrings, ankles, upper back, shoulders', 'Optional: light shootaround', 'Optional: sauna, drink water', 'Sleep 8+ hours'],
     exercises: [],
   },
 ];
-
-export const ZONES = { rim: 'At rim', paint: 'Paint', mid: 'Mid-range', corner: 'Corner 3', arc: 'Above-break 3', ft: 'Free throws' };
 
 // ---------- Food ----------
 const food = (name, unit, p, kcal, c, f, extra = {}) => ({ name, unit, p, kcal, c, f, ...extra });

@@ -27,6 +27,11 @@ function training(state, date) {
     out.push(quest('workout', 'training', p.session.name, 50, fit.workoutComplete(state, date), {
       href: '#fitness', sub: `Week ${p.week}${p.deload ? ' · deload' : ''} · ${p.session.focus}`,
     }));
+  if (p.skills)
+    out.push(quest('skills', 'training', `Basketball: ${p.skills.name}`, 25, fit.skillsComplete(state, date), { href: '#fitness', sub: p.skills.drills.map((d) => d.name).join(' · ') }));
+  if (p.cardio)
+    out.push(quest('cardio', 'training', `${p.cardio.name}, ${p.cardio.minutes} min`, 25, false, { href: '#fitness', sub: 'Easy pace: you can still talk' }));
+  out.push(quest('steps', 'training', '8,000+ steps', 15, false, { href: '#fitness', sub: 'Everyday walking' }));
   if (due(f.weights, date, 7))
     out.push(quest('weigh', 'training', 'Weekly weigh-in', 20, has(f.weights, date), { href: '#fitness/body', kind: 'log' }));
   if (due(f.measures, date, 14))

@@ -158,6 +158,17 @@ test('default meal day hits protein, calories and fruit', () => {
   assert.ok(total('fruit') >= 4);
 });
 
+test('on a cut the default meals fit the lower target and keep protein', () => {
+  const s = fresh();
+  s.profile.goal = 'cut';
+  const t = diet.targets(s);
+  const day = Object.keys(SLOTS).map((slot) => diet.currentMeal(s.diet, slot, 'cut'));
+  const total = (k) => day.reduce((sum, m) => sum + m[k], 0);
+  assert.equal(t.kcal, 2590);
+  assert.ok(Math.abs(total('kcal') - t.kcal) <= t.kcal * 0.1, 'kcal ' + total('kcal'));
+  assert.ok(total('p') >= t.protein && total('fruit') >= 4, 'protein ' + total('p'));
+});
+
 test('switching foods off removes them everywhere and never breaks the screen', () => {
   const s = fresh();
   s.diet.foods.chicken = { off: true };
@@ -240,6 +251,52 @@ test('quests: XP values, ticking and CFA module completion', () => {
   game.toggle(s, d, 'workout');
   game.snapshot(s, d);
   assert.equal(game.totalXp(s), 40);
+});
+
+test('basketball drills are plain ticks that complete the day’s quest', () => {
+  const s = fresh();
+  const d = '2026-11-30';
+  const q = () => game.quests(s, d).find((x) => x.id === 'skills');
+  assert.equal(q().done, false);
+  for (const drill of fit.prescription(s, d).skills.drills) fit.toggleDone(s, d, drill);
+  assert.equal(q().done, true);
+  const court = fit.prescription(s, '2026-12-03');
+  for (const ex of court.exercises) fit.toggleDone(s, '2026-12-03', ex);
+  assert.equal(fit.workoutComplete(s, '2026-12-03'), true);
+  assert.equal(fit.contacts(s, '2026-12-03').used, 4); // the suicides still count
+});
+
+test('easy cardio never lands on a jump day, and shrinks on deload', () => {
+  const s = fresh();
+  const week = range('2026-11-30', '2026-12-06').map((d) => fit.prescription(s, d));
+  assert.deepEqual(week.map((p) => !!p.cardio), [true, false, true, false, true, false, true]);
+  assert.ok(week.every((p) => !(p.cardio && p.session.key.startsWith('athletic'))));
+  assert.equal(fit.prescription(s, '2027-02-15').cardio.minutes, 20);
+  assert.ok(game.quests(s, '2026-12-01').some((x) => x.id === 'steps'));
+});
+
+test('ticking an exercise never erases typed weights', () => {
+  const s = fresh();
+  const d = '2026-11-30';
+  const ex = fit.prescription(s, d).exercises[0];
+  fit.logSet(s, d, ex, 0, { w: 40, r: 8 });
+  assert.equal(fit.toggleDone(s, d, ex), true);
+  assert.equal(fit.toggleDone(s, d, ex), false);
+  assert.deepEqual(s.fitness.logs[d].ex.incline.sets, [{ w: 40, r: 8 }]);
+  for (let i = 1; i < ex.sets; i++) fit.logSet(s, d, ex, i, { w: 40, r: 8 });
+  assert.equal(fit.exerciseDone(s, d, ex), true);
+});
+
+test('calorie suggestion on a cut points the other way', () => {
+  const s = fresh();
+  s.profile.goal = 'cut';
+  const weigh = (...kg) => (s.fitness.weights = kg.map((w, i) => ({ d: addDays('2026-12-01', i * 7), kg: w })));
+  weigh(83, 81.8);
+  assert.equal(diet.calorieSuggestion(s, '2026-12-08').delta, 150);
+  weigh(83, 82.9, 82.8);
+  assert.equal(diet.calorieSuggestion(s, '2026-12-15').delta, -150);
+  weigh(83, 82.6, 82.2);
+  assert.equal(diet.calorieSuggestion(s, '2026-12-15'), null);
 });
 
 test('backlog comes first, is a bonus and never lowers the day', () => {
@@ -365,7 +422,7 @@ test('every screen renders on every kind of day and every button has a handler',
   const s = busy();
   cfa.addImport(s.cfa, [{ module: 'QM-1', questions: [{ q: '<img src=x onerror=1>', o: ['A', 'B'], a: 'A', x: '' }], flashcards: [] }], '2026-11-30');
   s.cfa.mistakes.push({ id: 'm', m: 'QM-1', q: '<script>x</script>', o: ['A', 'B'], a: 'A', x: '', mine: 'B', d: '2026-11-30' });
-  const routes = [[todayUi, [[]]], [fitnessUi, [[], ['week'], ['preview', '1'], ['preview', '6'], ['body'], ['court']]], [dietUi, [[]]],
+  const routes = [[todayUi, [[]]], [fitnessUi, [[], ['week'], ['preview', '0'], ['preview', '3'], ['preview', '6'], ['body']]], [dietUi, [[]]],
     [cfaUi, [[], ['modules'], ['m', 'QM-1'], ['m', 'nope'], ['practice'], ['log', 'FI'], ['mock'], ['quiz'], ['cards'], ['dash']]], [statsUi, [[]]], [settingsUi, [[]]]];
   const days = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-02-18', '2027-02-19', '2027-02-20', '2027-02-21', '2027-02-22', '2027-03-05'];
   for (const today of days)
