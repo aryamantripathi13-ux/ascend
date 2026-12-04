@@ -1,5 +1,5 @@
 // Today's quests, day snapshots, XP, levels, ranks, streak and the weekly review. Pure logic.
-import { MODULE, STANDARDS, TOPIC } from './content.js';
+import { MODULE, STANDARDS, SUPPLEMENTS, TOPIC } from './content.js';
 import * as cfa from './cfa.js';
 import * as fit from './fitness.js';
 import * as diet from './diet.js';
@@ -46,11 +46,13 @@ function nutrition(state, date) {
   const have = diet.totals(state.diet, date);
   const water = diet.water(state.diet, date);
   const q = (id, title, xp, auto, sub) => quest(id, 'nutrition', title, xp, auto, { href: '#diet', sub });
+  const taken = (state.profile.supplements || []).filter((k) => SUPPLEMENTS[k]);
   return [
     q('protein', 'Hit protein target', 30, have.p >= t.protein, `${Math.round(have.p)} / ${t.protein} g`),
     q('kcal', 'Hit calories (±10%)', 20, Math.abs(have.kcal - t.kcal) <= t.kcal * 0.1, `${Math.round(have.kcal)} / ${t.kcal} kcal`),
     q('fruit', `${diet.FRUIT_TARGET} fruit servings`, 15, have.fruit >= diet.FRUIT_TARGET, `${round(have.fruit, 1)} / ${diet.FRUIT_TARGET}`),
     q('water', 'Water 3.5 L', 10, water >= diet.WATER_TARGET, `${round(water / 1000, 1)} / 3.5 L`),
+    ...(taken.length ? [quest('supps', 'nutrition', 'Take supplements', 10, false, { sub: taken.map((k) => SUPPLEMENTS[k]).join(' · ') })] : []),
   ];
 }
 
